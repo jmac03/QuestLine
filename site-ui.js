@@ -52,6 +52,27 @@ function setupMusicPlayer() {
   let masterVolume = 1;
   let musicReady = false;
   let songLoadRequest = 0;
+  let musicState = readMusicState();
+  let playingBeforeGame = null;
+
+  function readMusicState() {
+    try {
+      const value = JSON.parse(localStorage.getItem('music-player') || 'null');
+      return {
+        song_id: typeof value?.song_id === 'string' ? value.song_id : null,
+        time: Number.isFinite(Number(value?.time)) ? Math.max(0, Number(value.time)) : 0,
+        playing: value?.playing !== false,
+        'auto-run-in-game': value?.['auto-run-in-game'] === true,
+      };
+    } catch { return { song_id: null, time: 0, playing: true, 'auto-run-in-game': false }; }
+  }
+
+  function saveMusicState(includeTime = false) {
+    const next = { ...musicState, song_id: currentSong?.id || musicState.song_id };
+    if (includeTime) next.time = Number.isFinite(audio.currentTime) ? Math.max(0, audio.currentTime) : 0;
+    musicState = next;
+    try { localStorage.setItem('music-player', JSON.stringify(next)); } catch { /* Storage is optional. */ }
+  }
 
   if (Number.isFinite(savedVolume)) volume.value = String(Math.min(1, Math.max(0, savedVolume)));
 
@@ -82,19 +103,28 @@ function setupMusicPlayer() {
     audio.src = song.audio_url;
     audio.load();
     currentSong = song;
+    audio.addEventListener('loadedmetadata', () => {
+      const savedTime = musicState.song_id === song.id ? musicState.time : 0;
+      if (savedTime > 0 && (!audio.duration || savedTime < audio.duration)) audio.currentTime = savedTime;
+    }, { once: true });
+    musicState = { ...musicState, song_id: song.id, time: musicState.song_id === song.id ? musicState.time : 0 };
+    saveMusicState();
     const title = document.querySelector('.music-title');
     if (title) title.textContent = song.title;
     if (wasPlaying) playMusic();
   }
 
   function resolveSong() {
-    return window.questLineSongs?.resolveSong?.(availableSongs, musicPage, musicBuiltInDefault) || availableSongs[0];
+    return availableSongs.find((song) => song.id === musicState.song_id)
+      || window.questLineSongs?.resolveSong?.(availableSongs, musicPage, musicBuiltInDefault) || availableSongs[0];
   }
 
   async function loadSongs(user) {
     const request = ++songLoadRequest;
     currentUser = user;
     await window.questLineSongs?.loadPreferences?.(user);
+    musicState['auto-run-in-game'] = window.questLineSongs?.getPreferences?.().autoRunInGame === true;
+    saveMusicState();
     masterVolume = window.questLineSongs?.getPreferences?.().masterVolume ?? 1;
     updateVolume();
     const songs = await (window.questLineSongs?.listAvailable?.() || []);
@@ -105,7 +135,7 @@ function setupMusicPlayer() {
     musicReady = true;
     window.questLineMusicReady = true;
     window.dispatchEvent(new CustomEvent('questline:music-ready', { detail: { songs: availableSongs, user, masterVolume } }));
-    playMusic();
+    if (musicState.playing) playMusic();
   }
 
   function updateVolume() {
@@ -121,6 +151,8 @@ function setupMusicPlayer() {
 
     audio.play().then(() => {
       isPlaying = true;
+      musicState.playing = true;
+      saveMusicState();
       updateControls(true);
     }).catch(() => updateControls(false));
   }
@@ -134,6 +166,8 @@ function setupMusicPlayer() {
 
     audio.pause();
     isPlaying = false;
+    musicState.playing = false;
+    saveMusicState();
     updateControls(false);
   });
 
@@ -144,7 +178,7 @@ function setupMusicPlayer() {
       return;
     }
     window.questLineSongs.setPageSong(musicPage, chosenSong?.id || null)
-      .then(() => playCurrentSong(resolveSong()))
+      .then(() => playCurrentSong(chosenSong || window.questLineSongs.resolveSong(availableSongs, musicPage, musicBuiltInDefault)))
       .catch((error) => console.error('Could not save page music preference.', error));
   });
 
@@ -156,6 +190,23 @@ function setupMusicPlayer() {
 
   updateVolume();
   updateControls(false);
+  window.addEventListener('pagehide', () => saveMusicState(true));
+  window.addEventListener('beforeunload', () => saveMusicState(true));
+  window.addEventListener('questline:game-started', () => {
+    if (!window.questLineSongs?.getPreferences?.()['autoRunInGame']) return;
+    playingBeforeGame = musicState.playing;
+    musicState.playing = true;
+    saveMusicState();
+    playMusic();
+  });
+  window.addEventListener('questline:game-finished', () => {
+    if (playingBeforeGame === null) return;
+    musicState.playing = playingBeforeGame;
+    saveMusicState();
+    if (playingBeforeGame) playMusic();
+    else { audio.pause(); isPlaying = false; updateControls(false); }
+    playingBeforeGame = null;
+  });
   if (window.questLineSupabase) {
     window.questLineSupabase.auth.onAuthStateChange((_event, session) => {
       updateProfileNavigation(session?.user || null);
@@ -175,19 +226,13 @@ function setupMusicPlayer() {
 
   window.questLineMusic = {
     getAvailableSongs: () => [...availableSongs],
-    getPreferences: () => window.questLineSongs?.getPreferences?.() || { defaultSongId: null, pages: {}, masterVolume: 1 },
+    getPreferences: () => window.questLineSongs?.getPreferences?.() || { pages: {}, masterVolume: 1, autoRunInGame: false },
     getMasterVolume: () => masterVolume,
-    async setDefaultSong(songId) {
-      if (!currentUser) throw new Error('Sign in to update your music preference.');
-      if (songId && !availableSongs.some((song) => song.id === songId)) throw new Error('That song is not available to you.');
-      await window.questLineSongs.setDefaultSong(songId || null);
-      playCurrentSong(resolveSong());
-    },
     async resetPageSongs() {
       if (!currentUser) throw new Error('Sign in to reset your music preferences.');
       await window.questLineSongs.resetAllPreferences();
       songSelect.value = '';
-      playCurrentSong(resolveSong());
+      playCurrentSong(window.questLineSongs.resolveSong(availableSongs, musicPage, musicBuiltInDefault));
     },
     async setMasterVolume(value) {
       const nextVolume = Math.min(1, Math.max(0, Number(value)));
@@ -196,6 +241,11 @@ function setupMusicPlayer() {
       masterVolume = nextVolume;
       updateVolume();
       return nextVolume;
+    },
+    getMusicState: () => ({ ...musicState }),
+    setAutoRunInGame(value) {
+      musicState['auto-run-in-game'] = value === true;
+      saveMusicState();
     },
   };
 

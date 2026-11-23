@@ -2,7 +2,6 @@
 // Page scripts should use questLineSongs rather than reimplementing any of this.
 const supabaseForSongs = window.questLineSupabase;
 const musicPreferencePrefix = 'questline.music-preferences.';
-const profilePreferencePage = '__profile__';
 const localSongCatalog = Object.freeze([
   Object.freeze({ id: 'big-waves', title: 'Big Waves', artist: null, audio_url: 'assets/Big_Waves.wav', duration_seconds: null, is_default: true }),
   Object.freeze({ id: 'fire-behind-the-weave', title: 'Fire Behind the Weave', artist: null, audio_url: 'assets/Fire_Behind_the_Weave.wav', duration_seconds: null }),
@@ -13,7 +12,7 @@ const localSongCatalog = Object.freeze([
 ]);
 const catalogById = new Map(localSongCatalog.map((song) => [song.id, song]));
 let currentUser = null;
-let cachedPreferences = { defaultSongId: null, pages: {}, masterVolume: 1 };
+let cachedPreferences = { pages: {}, masterVolume: 1, autoRunInGame: false };
 
 function normalizeSongId(value) {
   if (typeof value !== 'string') return null;
@@ -24,15 +23,15 @@ function normalizeVolume(value) {
   const volume = Number(value);
   return Number.isFinite(volume) ? Math.min(1, Math.max(0, volume)) : 1;
 }
-function emptyPreferences() { return { defaultSongId: null, pages: {}, masterVolume: 1 }; }
+function emptyPreferences() { return { pages: {}, masterVolume: 1, autoRunInGame: false }; }
 function readLocalPreferences(userId) {
   try {
     const value = JSON.parse(localStorage.getItem(`${musicPreferencePrefix}${userId || 'guest'}`) || '{}');
     const pages = value?.pages && typeof value.pages === 'object' && !Array.isArray(value.pages) ? value.pages : {};
     return {
-      defaultSongId: normalizeSongId(value?.defaultSongId),
       pages: Object.fromEntries(Object.entries(pages).map(([page, id]) => [page, normalizeSongId(id)]).filter(([, id]) => id)),
       masterVolume: normalizeVolume(value?.masterVolume),
+      autoRunInGame: value?.autoRunInGame === true,
     };
   } catch { return emptyPreferences(); }
 }
@@ -68,7 +67,7 @@ async function loadPreferences(user) {
   return cachedPreferences;
 }
 async function persistPreference(pageKey, songId) {
-  const normalizedPage = pageKey === profilePreferencePage ? profilePreferencePage : String(pageKey || '').trim();
+  const normalizedPage = String(pageKey || '').trim();
   if (!normalizedPage) throw new Error('A music page is required.');
   const normalizedSong = normalizeSongId(songId);
   if (songId && !normalizedSong) throw new Error('That song is not in the QuestLine catalog.');
@@ -76,12 +75,11 @@ async function persistPreference(pageKey, songId) {
     throw new Error('That song is not available to you.');
   }
   const nextPreferences = {
-    defaultSongId: cachedPreferences.defaultSongId,
     pages: { ...cachedPreferences.pages },
     masterVolume: cachedPreferences.masterVolume,
+    autoRunInGame: cachedPreferences.autoRunInGame,
   };
-  if (normalizedPage === profilePreferencePage) nextPreferences.defaultSongId = normalizedSong;
-  else if (normalizedSong) nextPreferences.pages[normalizedPage] = normalizedSong;
+  if (normalizedSong) nextPreferences.pages[normalizedPage] = normalizedSong;
   else delete nextPreferences.pages[normalizedPage];
   cachedPreferences = nextPreferences;
   writeLocalPreferences(currentUser?.id, cachedPreferences);
@@ -94,15 +92,17 @@ window.questLineSongs = {
     if (!song) throw new Error('That song is not among your earned rewards.');
     return song;
   },
-  getPreferences: () => ({ defaultSongId: cachedPreferences.defaultSongId, pages: { ...cachedPreferences.pages }, masterVolume: cachedPreferences.masterVolume }),
+  getPreferences: () => ({ pages: { ...cachedPreferences.pages }, masterVolume: cachedPreferences.masterVolume, autoRunInGame: cachedPreferences.autoRunInGame }),
   loadPreferences, setPageSong: persistPreference,
-  setDefaultSong: (id) => {
-    if (!currentUser) return Promise.reject(new Error('Sign in to update your music preference.'));
-    return persistPreference(profilePreferencePage, id);
-  },
   setMasterVolume: (value) => {
     if (!currentUser) return Promise.reject(new Error('Sign in to update your volume preference.'));
     cachedPreferences = { ...cachedPreferences, masterVolume: normalizeVolume(value) };
+    writeLocalPreferences(currentUser.id, cachedPreferences);
+    return Promise.resolve(cachedPreferences);
+  },
+  setAutoRunInGame: (value) => {
+    if (!currentUser) return Promise.reject(new Error('Sign in to update your game music preference.'));
+    cachedPreferences = { ...cachedPreferences, autoRunInGame: value === true };
     writeLocalPreferences(currentUser.id, cachedPreferences);
     return Promise.resolve(cachedPreferences);
   },
@@ -114,7 +114,6 @@ window.questLineSongs = {
     return cachedPreferences;
   },
   resolveSong: (available, page, builtIn) => available.find((song) => song.id === normalizeSongId(cachedPreferences.pages[page]))
-    || available.find((song) => song.id === normalizeSongId(cachedPreferences.defaultSongId))
     || available.find((song) => song.id === normalizeSongId(builtIn)) || available[0] || null,
   isCatalogSong: (id) => Boolean(normalizeSongId(id)),
 };

@@ -39,7 +39,6 @@ const passwordResetSubmit = document.querySelector('#password-reset-submit');
 const passwordResetMessage = document.querySelector('#password-reset-message');
 const accountEmail = document.querySelector('#account-email');
 const accountMessage = document.querySelector('#account-message');
-const defaultSongSelect = document.querySelector('#default-song-select');
 const signOutButton = document.querySelector('#sign-out-button');
 const signInTab = document.querySelector('#sign-in-tab');
 const signUpTab = document.querySelector('#sign-up-tab');
@@ -67,14 +66,6 @@ function promptForSignIn(message = 'Sign in to continue.') {
 
 function setRewardsAuthButtonVisible(visible) {
   if (rewardsAuthButton) rewardsAuthButton.hidden = !visible;
-}
-
-function renderDefaultSongSelect(songs = window.questLineMusic?.getAvailableSongs?.() || []) {
-  if (!defaultSongSelect) return;
-  const currentValue = window.questLineMusic?.getPreferences?.().defaultSongId || '';
-  defaultSongSelect.replaceChildren(new Option('Use each page\'s built-in song', ''));
-  for (const song of songs) defaultSongSelect.append(new Option(song.title, song.id));
-  defaultSongSelect.value = currentValue;
 }
 
 const supabaseClient = window.questLineSupabase;
@@ -322,11 +313,11 @@ async function loadRewardData(user) {
     setRewardsAuthButtonVisible(true);
     equippedColorThemeGrantId = null;
     window.questLineRewardTheme?.setOwnedGrants(null, []);
-    defaultThemeButton.hidden = true;
+    defaultThemeButton?.setAttribute('hidden', '');
     rewardPoints.textContent = '—';
     rewardTrackGrid.replaceChildren();
     grantList.replaceChildren();
-    grantedRewards.hidden = true;
+    grantedRewards?.setAttribute('hidden', '');
     setRewardStatus('Sign in to view and choose a reward track.');
     if (requiresAuthentication) promptForSignIn('Sign in to view your rewards.');
     return;
@@ -335,7 +326,7 @@ async function loadRewardData(user) {
     setRewardsAuthButtonVisible(true);
     equippedColorThemeGrantId = null;
     window.questLineRewardTheme?.setOwnedGrants(null, []);
-    defaultThemeButton.hidden = true;
+    defaultThemeButton?.setAttribute('hidden', '');
     setRewardStatus('The rewards service could not load. Check your connection and try again.', true);
     return;
   }
@@ -343,7 +334,7 @@ async function loadRewardData(user) {
   rewardPoints.textContent = '—';
   rewardTrackGrid.replaceChildren();
   grantList.replaceChildren();
-  grantedRewards.hidden = true;
+  grantedRewards?.setAttribute('hidden', '');
   window.questLineRewardTheme?.reset();
   setRewardStatus('Loading your reward tracks…');
   try {
@@ -467,13 +458,13 @@ function updateProfile(user) {
 function setAuthMode(signUp) {
   isResettingPassword = false;
   isSigningUp = signUp;
-  authFormView.hidden = false;
-  passwordResetView.hidden = true;
-  accountView.hidden = true;
+  if (authFormView) authFormView.hidden = false;
+  if (passwordResetView) passwordResetView.hidden = true;
+  if (accountView) accountView.hidden = true;
   authTitle.textContent = signUp ? 'Create your account' : 'Welcome back';
   authSubmit.textContent = signUp ? 'Create account' : 'Sign in';
   authPassword.autocomplete = signUp ? 'new-password' : 'current-password';
-  forgotPasswordButton.hidden = signUp;
+  if (forgotPasswordButton) forgotPasswordButton.hidden = signUp;
   signInTab.classList.toggle('active', !signUp);
   signUpTab.classList.toggle('active', signUp);
   signInTab.setAttribute('aria-pressed', String(!signUp));
@@ -483,9 +474,9 @@ function setAuthMode(signUp) {
 
 function showPasswordReset() {
   isResettingPassword = true;
-  authFormView.hidden = true;
-  passwordResetView.hidden = false;
-  accountView.hidden = true;
+  if (authFormView) authFormView.hidden = true;
+  if (passwordResetView) passwordResetView.hidden = false;
+  if (accountView) accountView.hidden = true;
   authTitle.textContent = 'Reset your password';
   setPasswordResetMessage('');
   if (!authDialog.open) authDialog.showModal();
@@ -497,23 +488,14 @@ function showAccount(user) {
   accountView.hidden = !user;
   authTitle.textContent = user ? 'Your account' : isSigningUp ? 'Create your account' : 'Welcome back';
   accountEmail.textContent = user?.email || '';
-  renderDefaultSongSelect();
   setAccountMessage('');
 }
 
 profileButton?.addEventListener('click', () => window.location.assign('profile.html'));
 
 window.addEventListener('questline:music-ready', (event) => {
-  renderDefaultSongSelect(event.detail?.songs || []);
 });
 
-defaultSongSelect?.addEventListener('change', async () => {
-  try {
-    await window.questLineMusic?.setDefaultSong(defaultSongSelect.value);
-  } catch (error) {
-    setAccountMessage(error instanceof Error ? error.message : 'Could not save your music preference.', true);
-  }
-});
 
 document.querySelector('#profile-settings-link')?.addEventListener('click', () => {
   window.location.assign('profile.html');
@@ -526,11 +508,11 @@ rewardsAuthButton?.addEventListener('click', () => {
   authDialog.showModal();
   authEmail.focus();
 });
-document.querySelector('#dialog-close').addEventListener('click', () => authDialog.close());
-signInTab.addEventListener('click', () => setAuthMode(false));
-signUpTab.addEventListener('click', () => setAuthMode(true));
+document.querySelector('#dialog-close')?.addEventListener('click', () => authDialog.close());
+signInTab?.addEventListener('click', () => setAuthMode(false));
+signUpTab?.addEventListener('click', () => setAuthMode(true));
 
-passwordResetForm.addEventListener('submit', async (event) => {
+passwordResetForm?.addEventListener('submit', async (event) => {
   event.preventDefault();
   if (!supabaseClient) {
     setPasswordResetMessage('The account service could not load. Check your connection and try again.', true);
@@ -557,7 +539,7 @@ passwordResetForm.addEventListener('submit', async (event) => {
   }
 });
 
-forgotPasswordButton.addEventListener('click', async () => {
+forgotPasswordButton?.addEventListener('click', async () => {
   if (!supabaseClient) {
     setAuthMessage('The account service could not load. Check your connection and try again.', true);
     return;
@@ -586,7 +568,7 @@ forgotPasswordButton.addEventListener('click', async () => {
 });
 
 // Submitting the auth form either signs a user in or creates a new account.
-authForm.addEventListener('submit', async (event) => {
+authForm?.addEventListener('submit', async (event) => {
   event.preventDefault();
   if (!supabaseClient) {
     setAuthMessage('The account service could not load. Check your connection and try again.', true);
@@ -637,7 +619,7 @@ authForm.addEventListener('submit', async (event) => {
 });
 
 // Signs the current user out and closes the dialog when the action is successful.
-signOutButton.addEventListener('click', async () => {
+signOutButton?.addEventListener('click', async () => {
   if (!supabaseClient) return;
 
   signOutButton.disabled = true;

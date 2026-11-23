@@ -9,7 +9,7 @@
 .back-link:hover { color: var(--ink); }
 .back-link span { color: var(--blue); font-size: 1.15rem; }
 .roll-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 32px; margin: 58px 0 34px; }
-.roll-heading .eyebrow { margin-bottom: 15px; }
+.roll-heading .eyebrow { margin-bottom: 22px; }
 .roll-heading h1, .login-required h1 { font-size: clamp(3rem, 7vw, 6rem); line-height: .92; }
 .game-intro { max-width: 510px; margin: 20px 0 0; color: var(--muted); font-size: .92rem; line-height: 1.6; }
 .player-badge { display: flex; align-items: center; gap: 10px; max-width: 250px; padding-bottom: 5px; color: var(--muted); font-size: .76rem; }
@@ -66,7 +66,7 @@
 .history-meta { grid-column: 1 / -1; color: var(--muted); font-family: 'DM Mono', monospace; font-size: .59rem; text-transform: uppercase; }
 .history-empty { padding: 22px 0; color: var(--muted); font-size: .8rem; }
 .login-required { max-width: 640px; margin: 115px auto; text-align: center; }
-.login-required .eyebrow { margin-bottom: 18px; }
+.login-required .eyebrow { margin-bottom: 24px; }
 .login-required > p:not(.eyebrow) { margin: 22px auto 26px; color: var(--muted); line-height: 1.6; }
 .login-button { display: inline-flex; }
 .game-error { margin: 24px 0; font-size: .85rem; }

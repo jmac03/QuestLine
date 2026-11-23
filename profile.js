@@ -9,7 +9,7 @@ const accountMessage = document.querySelector('#account-message');
 const accountEmail = document.querySelector('#profile-account-email');
 const masterVolume = document.querySelector('#master-volume');
 const masterVolumeValue = document.querySelector('#master-volume-value');
-const defaultSongSelect = document.querySelector('#default-song-select');
+const autoRunInGame = document.querySelector('#auto-run-in-game');
 const resetSongsButton = document.querySelector('#reset-songs-button');
 const signOutButton = document.querySelector('#sign-out-button');
 const musicPlayer = document.querySelector('.music-player');
@@ -35,26 +35,16 @@ function renderAccount(user) {
   authView.hidden = Boolean(activeUser);
   accountView.hidden = !activeUser;
   accountEmail.textContent = activeUser?.email || activeUser?.user_metadata?.email || '';
-  defaultSongSelect.disabled = !activeUser || !musicReady;
   masterVolume.disabled = !activeUser || !musicReady;
+  autoRunInGame.disabled = !activeUser || !musicReady;
   resetSongsButton.disabled = !activeUser;
   signOutButton.disabled = !activeUser;
   if (musicPlayer) musicPlayer.hidden = !activeUser;
   if (activeUser) {
-    renderSongs();
     setMessage(message, '');
   } else {
     redirectToSignIn();
   }
-}
-
-function renderSongs(songs = window.questLineMusic?.getAvailableSongs?.() || []) {
-  if (!activeUser) return;
-  const current = window.questLineMusic?.getPreferences?.().defaultSongId || '';
-  defaultSongSelect.replaceChildren(new Option("Use each page's built-in song", ''));
-  songs.forEach((song) => defaultSongSelect.append(new Option(song.title, song.id)));
-  defaultSongSelect.value = current;
-  defaultSongSelect.disabled = !musicReady;
 }
 
 function renderMasterVolume(value = window.questLineMusic?.getMasterVolume?.() ?? 1) {
@@ -62,6 +52,11 @@ function renderMasterVolume(value = window.questLineMusic?.getMasterVolume?.() ?
   masterVolume.value = String(Number.isFinite(normalized) ? normalized : 1);
   masterVolumeValue.textContent = `${Math.round(Number(masterVolume.value) * 100)}%`;
   masterVolume.disabled = !activeUser || !musicReady;
+}
+
+function renderAutoRunInGame(value = window.questLineMusic?.getPreferences?.().autoRunInGame ?? false) {
+  autoRunInGame.checked = value === true;
+  autoRunInGame.disabled = !activeUser || !musicReady;
 }
 
 masterVolume.addEventListener('input', () => {
@@ -80,15 +75,16 @@ masterVolume.addEventListener('change', async () => {
   } finally { masterVolume.disabled = !activeUser || !musicReady; }
 });
 
-defaultSongSelect.addEventListener('change', async () => {
+autoRunInGame.addEventListener('change', async () => {
   if (!activeUser) return;
-  defaultSongSelect.disabled = true;
+  autoRunInGame.disabled = true;
   try {
-    await window.questLineMusic.setDefaultSong(defaultSongSelect.value);
-    setMessage(accountMessage, 'Default song saved.');
+    await window.questLineMusic.setAutoRunInGame(autoRunInGame.checked);
+    setMessage(accountMessage, 'Game music preference saved.');
   } catch (error) {
     setMessage(accountMessage, error.message || 'Could not save that preference.', true);
-  } finally { defaultSongSelect.disabled = !activeUser || !musicReady; }
+    renderAutoRunInGame();
+  } finally { autoRunInGame.disabled = !activeUser || !musicReady; }
 });
 
 resetSongsButton.addEventListener('click', async () => {
@@ -96,7 +92,6 @@ resetSongsButton.addEventListener('click', async () => {
   resetSongsButton.disabled = true;
   try {
     await window.questLineMusic.resetPageSongs();
-    renderSongs();
     setMessage(accountMessage, 'All song preferences reset to their defaults.');
   } catch (error) {
     setMessage(accountMessage, error.message || 'Could not reset song preferences.', true);
@@ -121,27 +116,27 @@ authForm.addEventListener('submit', async (event) => {
 
 signOutButton.addEventListener('click', async () => {
   if (!supabaseClient || !activeUser || authBusy) return;
-  authBusy = true; signOutButton.disabled = true; resetSongsButton.disabled = true; defaultSongSelect.disabled = true;
+  authBusy = true; signOutButton.disabled = true; resetSongsButton.disabled = true; autoRunInGame.disabled = true;
   setMessage(accountMessage, 'Signing out...');
   try {
     const { error } = await supabaseClient.auth.signOut();
     if (error) setMessage(accountMessage, error.message || 'Could not sign out.', true);
   } catch (error) { setMessage(accountMessage, error.message || 'Could not sign out.', true); }
-  finally { authBusy = false; signOutButton.disabled = !activeUser; resetSongsButton.disabled = !activeUser; }
+  finally { authBusy = false; signOutButton.disabled = !activeUser; resetSongsButton.disabled = !activeUser; autoRunInGame.disabled = !activeUser || !musicReady; }
 });
 
 window.addEventListener('questline:music-ready', (event) => {
   musicReady = true;
-  renderSongs(event.detail?.songs || []);
   renderMasterVolume(event.detail?.masterVolume);
+  renderAutoRunInGame(window.questLineMusic?.getPreferences?.().autoRunInGame);
 });
 
 // site-ui.js can finish loading the catalog before this script is evaluated.
 // Recover that state instead of leaving the preference control disabled.
 if (window.questLineMusicReady) {
   musicReady = true;
-  renderSongs(window.questLineMusic?.getAvailableSongs?.() || []);
   renderMasterVolume();
+  renderAutoRunInGame();
 }
 
 if (supabaseClient) {

@@ -10,6 +10,15 @@ test.describe('Wordle game', () => {
     await expect(page.locator('#wordle-status')).toContainText('Playing as a guest');
   });
 
+  test('accepts a signed-out guess from the database word bank', async ({ page }) => {
+    await openPage(page, '/wordle.html', { authenticated: false });
+    await page.locator('#start-button').click();
+    await page.locator('#guess-input').fill('abide');
+    await page.locator('#guess-form').press('Enter');
+    await expect(page.locator('#wordle-status')).not.toContainText('not in the word bank');
+    await expect(page.locator('#guess-count')).toHaveText(/1 \/ 5/);
+  });
+
   test('starts with the selected settings and renders feedback rows', async ({ page }) => {
     await openPage(page, '/wordle.html');
     await page.locator('#word-length').selectOption('5');

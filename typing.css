@@ -4,7 +4,7 @@
 .game-header-note span { color: var(--blue); }
 .typing-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 32px; margin: 58px 0 38px; }
 .typing-heading h1 { font-size: clamp(3rem, 7vw, 6rem); line-height: .92; }
-.typing-heading .eyebrow { margin-bottom: 15px; }
+.typing-heading .eyebrow { margin-bottom: 22px; }
 .game-intro { max-width: 520px; margin: 20px 0 0; color: var(--muted); font-size: .92rem; line-height: 1.6; }
 .personal-best { min-width: 145px; padding-bottom: 5px; color: var(--muted); font-family: 'DM Mono', monospace; font-size: .64rem; text-align: right; text-transform: uppercase; }
 .personal-best .eyebrow { margin: 0 0 10px; font-size: .6rem; }
@@ -61,7 +61,7 @@
 .game-footer { align-items: center; margin-top: 17px; color: var(--muted); font-size: .72rem; }
 .game-footer .secondary-button { padding: 8px 12px; font-family: 'DM Mono', monospace; font-size: .6rem; text-transform: uppercase; }
 .result-panel { display: flex; max-width: 640px; margin: auto; flex-direction: column; justify-content: center; }
-.result-panel .eyebrow { margin-bottom: 15px; }
+.result-panel .eyebrow { margin-bottom: 22px; }
 .result-summary { margin: 18px 0 26px; color: var(--muted); line-height: 1.6; }
 .result-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .result-grid-four { grid-template-columns: repeat(4, 1fr); }

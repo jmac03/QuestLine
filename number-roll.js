@@ -315,6 +315,8 @@ rollButton.addEventListener('click', async () => {
   }
   if (!currentState.canRoll) return;
 
+  window.dispatchEvent(new CustomEvent('questline:game-started'));
+
   requestInProgress = true;
   rollButton.disabled = true;
   rollButton.textContent = 'Rolling…';
@@ -363,6 +365,7 @@ rollButton.addEventListener('click', async () => {
     renderLatestRoll(data);
     setRollStatus(`You rolled ${data.roll} and earned ${Number(data.scoreGain).toLocaleString()} points.`);
     void loadRewardProgressDebug(rollUser);
+    window.dispatchEvent(new CustomEvent('questline:game-finished'));
   } catch (error) {
     const message = getErrorMessage(error, 'The roll request could not be completed.');
     setRollStatus(rollSaved ? `Roll saved, but the game could not refresh: ${message}` : message, true);

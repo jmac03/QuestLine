@@ -309,6 +309,7 @@ function finishRound() {
 
   gamePanel.hidden = true;
   resultPanel.hidden = false;
+  window.dispatchEvent(new CustomEvent('questline:game-finished'));
 }
 
 function updateTimer() {
@@ -348,6 +349,7 @@ function startRound() {
   settingsPanel.hidden = true;
   resultPanel.hidden = true;
   gamePanel.hidden = false;
+  window.dispatchEvent(new CustomEvent('questline:game-started'));
   typingInput.focus();
 }
 

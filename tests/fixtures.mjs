@@ -18,8 +18,8 @@ export const mockSupabase = ({ authenticated = true, energy = 3, rewardPoints = 
       onAuthStateChange: (callback) => { window.__authCallback = callback; return { data: { subscription: { unsubscribe() {} } } }; },
     };
     const query = (table) => {
-      const result = table === 'reward_tracks' ? [track] : table === 'reward_track_milestones' ? [milestone] : table === 'user_reward_track_progress' ? [{ track_id: track.id, points: rewardPoints, score_remainder: 420 }] : table === 'user_reward_track_selections' ? [{ track_id: track.id }] : table === 'user_reward_grants' && ${JSON.stringify(ownedSongId)} ? [{ reward_payload: { type: 'song', song_id: ${JSON.stringify(ownedSongId)} } }] : [];
-      const builder = { select: () => builder, eq: () => builder, order: () => builder, maybeSingle: async () => ({ data: result[0] || null, error: null }), then: (resolve) => resolve({ data: result, error: null }) };
+      const result = table === 'reward_tracks' ? [track] : table === 'reward_track_milestones' ? [milestone] : table === 'user_reward_track_progress' ? [{ track_id: track.id, points: rewardPoints, score_remainder: 420 }] : table === 'user_reward_track_selections' ? [{ track_id: track.id }] : table === 'user_reward_grants' && ${JSON.stringify(ownedSongId)} ? [{ reward_payload: { type: 'song', song_id: ${JSON.stringify(ownedSongId)} } }] : table === 'wordle_words' ? [{ word: 'abide', is_active: true }, { word: 'crane', is_active: true }, { word: 'cabin', is_active: true }] : [];
+      const builder = { select: () => builder, eq: () => builder, range: () => builder, order: () => builder, maybeSingle: async () => ({ data: result[0] || null, error: null }), then: (resolve) => resolve({ data: result, error: null }) };
       return builder;
     };
     window.__mockCalls = [];
@@ -54,6 +54,7 @@ export const mockSupabase = ({ authenticated = true, energy = 3, rewardPoints = 
           }, error: null };
         }
         if (name === 'get_wordle_state') return { data: { activeGame: null }, error: null };
+        if (name === 'get_wordle_guest_word') return { data: { word: 'abide', wordLength: args.p_word_length }, error: null };
         if (name === 'start_wordle_game') return { data: { id: '55555555-5555-4555-8555-555555555555', wordLength: args.p_word_length, maxGuesses: args.p_max_guesses, guesses: [] }, error: null };
         if (name === 'submit_wordle_guess') return { data: { guess: args.p_guess, feedback: [...args.p_guess].map((letter, index) => ({ letter, status: index === 0 ? 'correct' : 'absent' })), won: true, lost: false, score: 160, answer: args.p_guess, guessesUsed: 1, maxGuesses: 6 }, error: null };
         if (name === 'claim_wordle_guest_score') return { data: { runId: args.p_run_id, score: args.p_score, alreadyClaimed: false, rewardPoints: args.p_score }, error: null };
