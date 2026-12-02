@@ -2,9 +2,9 @@ export const user = { id: '11111111-1111-4111-8111-111111111111', email: 'tester
 export const track = { id: '22222222-2222-4222-8222-222222222222', slug: 'adventurer', name: 'Adventurer', description: 'Test track' };
 export const milestone = { id: '33333333-3333-4333-8333-333333333333', track_id: track.id, points_required: 10, name: 'Song reward', reward_payload: { type: 'song', song_id: 'big-waves' } };
 
-export const mockSupabase = ({ authenticated = true, energy = 3, rewardPoints = 10, rollError = null, ownedSongId = null } = {}) => `
+export const mockSupabase = ({ authenticated = true, anonymous = false, energy = 3, rewardPoints = 10, rollError = null, ownedSongId = null } = {}) => `
   (() => {
-    const user = ${JSON.stringify(authenticated ? user : null)};
+    const user = ${JSON.stringify(authenticated ? (anonymous ? { ...user, is_anonymous: true } : user) : null)};
     const track = ${JSON.stringify({ ...track, score_step: 1000, points_per_score_milestone: 1 })};
     const milestone = ${JSON.stringify(milestone)};
     const state = { currentEnergy: ${energy}, maxEnergy: 10, totalScore: 120, bestScore: 80, canRoll: ${energy > 0}, recentRolls: [{ roll_value: 17, score_gain: 5, rarity: 'Common', badges: ['close_to_average'] }] };
@@ -14,6 +14,7 @@ export const mockSupabase = ({ authenticated = true, energy = 3, rewardPoints = 
       getUser: async () => ({ data: { user }, error: null }),
       signInWithPassword: async () => ({ data: { user }, error: null }),
       signUp: async () => ({ data: { user }, error: null }),
+      signInAnonymously: async () => { window.__mockCalls.push({ type: 'anonymous-sign-in' }); return { data: { user: { id: '99999999-9999-4999-8999-999999999999', is_anonymous: true }, session: { user: { id: '99999999-9999-4999-8999-999999999999', is_anonymous: true } } }, error: null }; },
       signOut: async () => ({ error: null }),
       onAuthStateChange: (callback) => { window.__authCallback = callback; return { data: { subscription: { unsubscribe() {} } } }; },
     };

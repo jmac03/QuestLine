@@ -1,3 +1,5 @@
+BEGIN;
+
 CREATE OR REPLACE FUNCTION public.get_wordle_guest_word(
   p_word_length integer
 )
@@ -29,8 +31,12 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL PRIVILEGES ON FUNCTION public.get_wordle_guest_word(integer)
+REVOKE ALL PRIVILEGES
+  ON FUNCTION public.get_wordle_guest_word(integer)
   FROM PUBLIC, anon, authenticated;
 
-GRANT EXECUTE ON FUNCTION public.get_wordle_guest_word(integer)
+GRANT EXECUTE
+  ON FUNCTION public.get_wordle_guest_word(integer)
   TO anon, authenticated;
+
+COMMIT;

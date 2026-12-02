@@ -5,6 +5,7 @@
   const $ = (selector) => document.querySelector(selector);
   const lengthSelect = $('#word-length'); const guessesSelect = $('#max-guesses');
   const setup = $('#setup-panel'); const play = $('#play-panel'); const result = $('#result-panel');
+  const loginRequired = $('#login-required');
   const debugMode = new URLSearchParams(window.location.search).get('debug') === '1'; const debugPanel = $('#wordle-debug');
   const guestRunKey = 'questline-wordle-latest-run'; const localScoreKey = 'questline-wordle-local-score';
   let authenticated = false; let gameId = null; let wordLength = 5; let maxGuesses = 5; let currentGuesses = [];
@@ -33,6 +34,13 @@
   $('#start-button').addEventListener('click', start); lengthSelect.addEventListener('change', updateModifier); guessesSelect.addEventListener('change', updateModifier); updateModifier();
   $('#guess-form').addEventListener('submit', async (event) => { event.preventDefault(); const input = $('#guess-input'); const guess = input.value.trim().toLowerCase(); if (!guess) return; input.disabled = true; try { let data; if (guestTarget) { if (guess.length !== wordLength || !/^[a-z]+$/.test(guess)) throw new Error(`Enter a ${wordLength}-letter word`); if (currentGuesses.some((item) => item.word === guess)) throw new Error('You already tried that word'); const won = guess === guestTarget; const guessesUsed = currentGuesses.length + 1; const lost = !won && guessesUsed >= maxGuesses; data = { guess, feedback: feedbackFor(guess, guestTarget), won, lost, score: won ? scoreFor(guessesUsed) : 0, answer: won || lost ? guestTarget : null, guessesUsed }; } else data = await rpc('submit_wordle_guess', { p_game_id: gameId, p_guess: guess }); currentGuesses.push({ word: data.guess, feedback: data.feedback }); renderBoard(currentGuesses); input.value = ''; updateDebug({ debugTarget: $('#debug-target').textContent, id: gameId }, data.won ? 'won' : (data.lost ? 'lost' : 'playing'), data.guessesUsed); if (data.won || data.lost) { if (guestTarget && !guestCompleted) { guestCompleted = true; saveGuestRun({ version: 1, runId: guestRunId, score: data.score, completed: true, submittedUserId: null }); localStorage.setItem(localScoreKey, String(Math.max(Number(localStorage.getItem(localScoreKey) || 0), data.score))); } finish(data); if (guestTarget) void completeGuestRun(data.score); } else setStatus('Good guess. Keep going.'); } catch (error) { setStatus(error.message, true); } finally { input.disabled = false; input.focus(); } });
   const reset = () => { guestTarget = null; guestCompleted = false; result.hidden = true; play.hidden = true; setup.hidden = false; setStatus('Good luck.'); }; $('#again-button').addEventListener('click', start); $('#change-settings-button').addEventListener('click', reset);
-  const onAuth = (session) => { authenticated = Boolean(session?.user); if (authenticated) { const run = readGuestRun(); if (run?.completed && !run.submittedUserId) void completeGuestRun(run.score); } };
+  const onAuth = (session) => {
+    authenticated = Boolean(session?.user);
+    loginRequired.hidden = authenticated;
+    if (authenticated) {
+      const run = readGuestRun();
+      if (run?.completed && !run.submittedUserId) void completeGuestRun(run.score);
+    }
+  };
   (async () => { const { data: sessionData } = supabase ? await supabase.auth.getSession() : { data: { session: null } }; onAuth(sessionData.session); game.hidden = false; if (supabase) supabase.auth.onAuthStateChange((_event, session) => onAuth(session)); })();
 })();

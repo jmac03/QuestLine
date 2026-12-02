@@ -27,6 +27,8 @@ const authFormView = document.querySelector('#auth-form-view');
 const passwordResetView = document.querySelector('#password-reset-view');
 const accountView = document.querySelector('#account-view');
 const authForm = document.querySelector('#auth-form');
+const demoAccountView = document.querySelector('#demo-account-view');
+const demoAccountSubmit = document.querySelector('#demo-account-submit');
 const passwordResetForm = document.querySelector('#password-reset-form');
 const authEmail = document.querySelector('#auth-email');
 const authPassword = document.querySelector('#auth-password');
@@ -459,11 +461,13 @@ function setAuthMode(signUp) {
   isResettingPassword = false;
   isSigningUp = signUp;
   if (authFormView) authFormView.hidden = false;
+  if (authForm) authForm.hidden = signUp;
+  if (demoAccountView) demoAccountView.hidden = !signUp;
   if (passwordResetView) passwordResetView.hidden = true;
   if (accountView) accountView.hidden = true;
-  authTitle.textContent = signUp ? 'Create your account' : 'Welcome back';
-  authSubmit.textContent = signUp ? 'Create account' : 'Sign in';
-  authPassword.autocomplete = signUp ? 'new-password' : 'current-password';
+  authTitle.textContent = signUp ? 'Try QuestLine first' : 'Welcome back';
+  authSubmit.textContent = 'Sign in';
+  authPassword.autocomplete = 'current-password';
   if (forgotPasswordButton) forgotPasswordButton.hidden = signUp;
   signInTab.classList.toggle('active', !signUp);
   signUpTab.classList.toggle('active', signUp);
@@ -486,8 +490,10 @@ function showPasswordReset() {
 function showAccount(user) {
   authFormView.hidden = Boolean(user);
   accountView.hidden = !user;
-  authTitle.textContent = user ? 'Your account' : isSigningUp ? 'Create your account' : 'Welcome back';
-  accountEmail.textContent = user?.email || '';
+  authTitle.textContent = user ? 'Your account' : isSigningUp ? 'Try QuestLine first' : 'Welcome back';
+  accountEmail.textContent = user?.is_anonymous
+    ? 'Temporary demo account · deleted after 600 minutes'
+    : user?.email || '';
   setAccountMessage('');
 }
 
@@ -511,6 +517,33 @@ rewardsAuthButton?.addEventListener('click', () => {
 document.querySelector('#dialog-close')?.addEventListener('click', () => authDialog.close());
 signInTab?.addEventListener('click', () => setAuthMode(false));
 signUpTab?.addEventListener('click', () => setAuthMode(true));
+
+demoAccountSubmit?.addEventListener('click', async () => {
+  if (!supabaseClient) {
+    setAuthMessage('The account service could not load. Check your connection and try again.', true);
+    return;
+  }
+
+  demoAccountSubmit.disabled = true;
+  signInTab.disabled = true;
+  signUpTab.disabled = true;
+  setAuthMessage('Creating your temporary demo account…');
+  try {
+    const { data, error } = await supabaseClient.auth.signInAnonymously({
+      options: { data: { account_type: 'demo' } },
+    });
+    if (error) throw error;
+    if (!data?.session) throw new Error('The demo account was created, but no session was returned.');
+    authDialog.close();
+    continueToRequestedPage();
+  } catch (error) {
+    setAuthMessage(error instanceof Error ? error.message : 'The demo account could not be created.', true);
+  } finally {
+    demoAccountSubmit.disabled = false;
+    signInTab.disabled = false;
+    signUpTab.disabled = false;
+  }
+});
 
 passwordResetForm?.addEventListener('submit', async (event) => {
   event.preventDefault();
@@ -567,7 +600,8 @@ forgotPasswordButton?.addEventListener('click', async () => {
   }
 });
 
-// Submitting the auth form either signs a user in or creates a new account.
+// Submitting the auth form signs an existing user in. New visitors use the
+// explicit temporary demo-account action above.
 authForm?.addEventListener('submit', async (event) => {
   event.preventDefault();
   if (!supabaseClient) {
@@ -579,30 +613,16 @@ authForm?.addEventListener('submit', async (event) => {
   signInTab.disabled = true;
   signUpTab.disabled = true;
   setAuthMessage('');
-  const signingUp = isSigningUp;
-
   const credentials = {
     email: authEmail.value.trim(),
     password: authPassword.value,
   };
 
   try {
-    const { data, error } = signingUp
-      ? await supabaseClient.auth.signUp({
-        ...credentials,
-        options: { emailRedirectTo: window.location.href.split(/[?#]/)[0] },
-      })
-      : await supabaseClient.auth.signInWithPassword(credentials);
+    const { data, error } = await supabaseClient.auth.signInWithPassword(credentials);
 
     if (error) {
       setAuthMessage(error.message, true);
-      return;
-    }
-
-    if (signingUp && !data.session) {
-      authPassword.value = '';
-      setAuthMode(false);
-      setAuthMessage('Account created. Sign in to continue.');
       return;
     }
 

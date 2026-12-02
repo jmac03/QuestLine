@@ -4,10 +4,21 @@ import { openPage } from '../helpers/open-page.mjs';
 test.describe('Wordle game', () => {
   test('lets signed-out users play locally', async ({ page }) => {
     await openPage(page, '/wordle.html', { authenticated: false });
+    await expect(page.locator('#login-required')).toBeVisible();
     await expect(page.locator('#wordle-game')).toBeVisible();
     await page.locator('#start-button').click();
     await expect(page.locator('#play-panel')).toBeVisible();
     await expect(page.locator('#wordle-status')).toContainText('Playing as a guest');
+  });
+
+  test('hides the guest notice for anonymous accounts', async ({ page }) => {
+    await openPage(page, '/wordle.html', { authenticated: true, anonymous: true });
+    await expect(page.locator('#login-required')).toBeHidden();
+  });
+
+  test('hides the guest notice for permanent accounts', async ({ page }) => {
+    await openPage(page, '/wordle.html', { authenticated: true });
+    await expect(page.locator('#login-required')).toBeHidden();
   });
 
   test('accepts a signed-out guess from the database word bank', async ({ page }) => {

@@ -111,7 +111,7 @@
     <div id="auth-form-view">
       <div class="auth-tabs" role="group" aria-label="Account action">
         <button class="auth-tab active" id="sign-in-tab" type="button" aria-pressed="true">Sign in</button>
-        <button class="auth-tab" id="sign-up-tab" type="button" aria-pressed="false">Create account</button>
+        <button class="auth-tab" id="sign-up-tab" type="button" aria-pressed="false">Try demo account</button>
       </div>
       <form id="auth-form">
         <label for="auth-email">Email</label>
@@ -121,6 +121,11 @@
         <button class="auth-submit" id="auth-submit" type="submit">Sign in</button>
         <button class="auth-link" id="forgot-password-button" type="button">Forgot password?</button>
       </form>
+      <div id="demo-account-view" hidden>
+        <p class="account-label">Temporary demo account</p>
+        <p class="auth-description">Start playing without providing an email or password. Demo accounts are automatically deleted after 600 minutes, including any unsynced demo progress.</p>
+        <button class="auth-submit" id="demo-account-submit" type="button">Start demo account</button>
+      </div>
       <p class="auth-message" id="auth-message" role="status" aria-live="polite"></p>
     </div>
     <div id="password-reset-view" hidden>
