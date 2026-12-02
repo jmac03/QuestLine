@@ -32,8 +32,8 @@ test.describe('Wordle game', () => {
 
   test('starts with the selected settings and renders feedback rows', async ({ page }) => {
     await openPage(page, '/wordle.html');
-    await page.locator('#word-length').selectOption('5');
-    await page.locator('#max-guesses').selectOption('6');
+    await page.locator('#word-length').fill('5');
+    await page.locator('#max-guesses').fill('6');
     await page.locator('#start-button').click();
     await expect(page.locator('#play-panel')).toBeVisible();
     await expect(page.locator('.board-row')).toHaveCount(6);
@@ -43,14 +43,19 @@ test.describe('Wordle game', () => {
     await expect(page.locator('#guess-count')).toHaveText('1 / 6');
   });
 
-  test('defaults to five guesses and reflects both selected multipliers', async ({ page }) => {
+  test('derives the guess range from word length and reflects both multipliers', async ({ page }) => {
     await openPage(page, '/wordle.html');
     await expect(page.locator('#max-guesses')).toHaveValue('5');
-    await expect(page.locator('#modifier-value')).toHaveText('1.00×');
-    await page.locator('#max-guesses').selectOption('3');
-    await expect(page.locator('#modifier-value')).toHaveText('1.50×');
-    await page.locator('#word-length').selectOption('6');
-    await expect(page.locator('#modifier-value')).toHaveText('1.73×');
+    await expect(page.locator('#modifier-value')).toHaveText('1.15×');
+    await expect(page.locator('#max-guesses')).toHaveAttribute('min', '4');
+    await expect(page.locator('#max-guesses')).toHaveAttribute('max', '9');
+    await page.locator('#max-guesses').fill('4');
+    await expect(page.locator('#modifier-value')).toHaveText('1.35×');
+    await page.locator('#word-length').fill('6');
+    await expect(page.locator('#max-guesses')).toHaveAttribute('min', '5');
+    await expect(page.locator('#max-guesses')).toHaveAttribute('max', '10');
+    await expect(page.locator('#max-guesses')).toHaveValue('5');
+    await expect(page.locator('#modifier-value')).toHaveText('1.32×');
   });
 
   test('shows the score and answer when the last guess completes the game', async ({ page }) => {
