@@ -8,7 +8,7 @@ const requestedNextPage = queryParams.get('next');
 const nextPage = ['number-roll.html', 'profile.html'].includes(requestedNextPage)
   ? requestedNextPage
   : null;
-const signUpRequested = queryParams.get('mode') === 'signup';
+const requestedAuthMode = queryParams.get('mode');
 const requiresAuthentication = document.body.dataset.requiresAuth === 'true';
 let isNavigatingToGame = false;
 
@@ -44,6 +44,7 @@ const accountMessage = document.querySelector('#account-message');
 const signOutButton = document.querySelector('#sign-out-button');
 const signInTab = document.querySelector('#sign-in-tab');
 const signUpTab = document.querySelector('#sign-up-tab');
+const demoAccountTab = document.querySelector('#demo-account-tab');
 const rewardPoints = document.querySelector('#reward-points');
 const rewardStatus = document.querySelector('#reward-status');
 const rewardTrackGrid = document.querySelector('#reward-track-grid');
@@ -517,22 +518,26 @@ function updateProfile(user) {
   profileButton.setAttribute('aria-label', 'Open your profile');
 }
 
-function setAuthMode(signUp) {
+function setAuthMode(mode) {
+  const signUp = mode === true || mode === 'signup';
+  const demo = mode === 'demo';
   isResettingPassword = false;
   isSigningUp = signUp;
   if (authFormView) authFormView.hidden = false;
-  if (authForm) authForm.hidden = signUp;
-  if (demoAccountView) demoAccountView.hidden = !signUp;
+  if (authForm) authForm.hidden = demo;
+  if (demoAccountView) demoAccountView.hidden = !demo;
   if (passwordResetView) passwordResetView.hidden = true;
   if (accountView) accountView.hidden = true;
-  authTitle.textContent = signUp ? 'Try QuestLine first' : 'Welcome back';
-  authSubmit.textContent = 'Sign in';
+  authTitle.textContent = signUp ? 'Create your account' : demo ? 'Try QuestLine first' : 'Welcome back';
+  authSubmit.textContent = signUp ? 'Create account' : 'Sign in';
   authPassword.autocomplete = 'current-password';
-  if (forgotPasswordButton) forgotPasswordButton.hidden = signUp;
+  if (forgotPasswordButton) forgotPasswordButton.hidden = signUp || demo;
   signInTab.classList.toggle('active', !signUp);
   signUpTab.classList.toggle('active', signUp);
-  signInTab.setAttribute('aria-pressed', String(!signUp));
+  demoAccountTab?.classList.toggle('active', demo);
+  signInTab.setAttribute('aria-pressed', String(!signUp && !demo));
   signUpTab.setAttribute('aria-pressed', String(signUp));
+  demoAccountTab?.setAttribute('aria-pressed', String(demo));
   setAuthMessage('');
 }
 
@@ -575,8 +580,9 @@ rewardsAuthButton?.addEventListener('click', () => {
   authEmail.focus();
 });
 document.querySelector('#dialog-close')?.addEventListener('click', () => authDialog.close());
-signInTab?.addEventListener('click', () => setAuthMode(false));
-signUpTab?.addEventListener('click', () => setAuthMode(true));
+signInTab?.addEventListener('click', () => setAuthMode('signin'));
+signUpTab?.addEventListener('click', () => setAuthMode('signup'));
+demoAccountTab?.addEventListener('click', () => setAuthMode('demo'));
 
 demoAccountSubmit?.addEventListener('click', async () => {
   if (!supabaseClient) {
@@ -587,6 +593,7 @@ demoAccountSubmit?.addEventListener('click', async () => {
   demoAccountSubmit.disabled = true;
   signInTab.disabled = true;
   signUpTab.disabled = true;
+  if (demoAccountTab) demoAccountTab.disabled = true;
   setAuthMessage('Creating your temporary demo account…');
   try {
     const { data, error } = await supabaseClient.auth.signInAnonymously({
@@ -602,6 +609,7 @@ demoAccountSubmit?.addEventListener('click', async () => {
     demoAccountSubmit.disabled = false;
     signInTab.disabled = false;
     signUpTab.disabled = false;
+    if (demoAccountTab) demoAccountTab.disabled = false;
   }
 });
 
@@ -672,6 +680,7 @@ authForm?.addEventListener('submit', async (event) => {
   authSubmit.disabled = true;
   signInTab.disabled = true;
   signUpTab.disabled = true;
+  if (demoAccountTab) demoAccountTab.disabled = true;
   setAuthMessage('');
   const credentials = {
     email: authEmail.value.trim(),
@@ -679,7 +688,9 @@ authForm?.addEventListener('submit', async (event) => {
   };
 
   try {
-    const { data, error } = await supabaseClient.auth.signInWithPassword(credentials);
+    const { data, error } = isSigningUp
+      ? await supabaseClient.auth.signUp({ email: credentials.email, password: credentials.password })
+      : await supabaseClient.auth.signInWithPassword(credentials);
 
     if (error) {
       setAuthMessage(error.message, true);
@@ -687,6 +698,10 @@ authForm?.addEventListener('submit', async (event) => {
     }
 
     authForm.reset();
+    if (isSigningUp && !data?.session) {
+      setAuthMessage('Account created. Check your email to confirm your account.');
+      return;
+    }
     authDialog.close();
     continueToRequestedPage();
   } catch (error) {
@@ -695,6 +710,7 @@ authForm?.addEventListener('submit', async (event) => {
     authSubmit.disabled = false;
     signInTab.disabled = false;
     signUpTab.disabled = false;
+    if (demoAccountTab) demoAccountTab.disabled = false;
   }
 });
 
@@ -745,7 +761,7 @@ if (supabaseClient) {
   });
 
   if (queryParams.get('auth') === 'required') {
-    setAuthMode(signUpRequested);
+    setAuthMode(requestedAuthMode === 'demo' ? 'demo' : requestedAuthMode === 'signup' ? 'signup' : 'signin');
     authDialog.showModal();
     authEmail.focus();
   }
