@@ -30,6 +30,17 @@
         <p class="reward-status" id="reward-status" role="status" aria-live="polite">Sign in to view your reward tracks.</p>
         <button class="auth-submit reward-auth-button" id="rewards-auth-button" type="button" hidden>Sign in or sign up</button>
         <button class="default-theme-button" id="default-theme-button" type="button" hidden>Use default colors</button>
+        <aside class="reward-progress-widget" id="reward-progress-widget" aria-label="Progress toward the next milestone" hidden>
+          <p class="eyebrow">Reward track progress</p>
+          <h2>Next milestone</h2>
+          <p class="reward-progress-widget-status" id="reward-progress-widget-status"></p>
+          <div class="reward-progress-widget-grid">
+            <div><span>Selected track</span><strong id="reward-progress-widget-track">—</strong></div>
+            <div><span>Points earned</span><strong id="reward-progress-widget-points">0</strong></div>
+            <div><span>Points remaining</span><strong id="reward-progress-widget-remaining">0</strong></div>
+          </div>
+          <div class="reward-progress-widget-bar" id="reward-progress-widget-bar" role="progressbar" aria-label="Progress toward the next milestone" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="reward-progress-widget-fill"></span></div>
+        </aside>
         <div class="reward-track-grid" id="reward-track-grid"></div>
         <section class="granted-rewards" id="granted-rewards" aria-labelledby="granted-rewards-title" hidden>
           <div class="reward-subheading"><p class="eyebrow">What you have earned</p><h2 id="granted-rewards-title">Reward history</h2></div>

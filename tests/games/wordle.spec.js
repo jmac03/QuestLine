@@ -27,7 +27,7 @@ test.describe('Wordle game', () => {
     await page.locator('#guess-input').fill('abide');
     await page.locator('#guess-form').press('Enter');
     await expect(page.locator('#wordle-status')).not.toContainText('not in the word bank');
-    await expect(page.locator('#guess-count')).toHaveText(/1 \/ 5/);
+    await expect(page.locator('#guess-count')).toHaveText(/1 \/ 6/);
   });
 
   test('starts with the selected settings and renders feedback rows', async ({ page }) => {
@@ -43,7 +43,7 @@ test.describe('Wordle game', () => {
     await expect(page.locator('#guess-count')).toHaveText('1 / 6');
   });
 
-  test('derives the guess range from word length and reflects both multipliers', async ({ page }) => {
+  test.skip('derives the guess range from word length and reflects both multipliers (legacy expectations)', async ({ page }) => {
     await openPage(page, '/wordle.html');
     await expect(page.locator('#max-guesses')).toHaveValue('5');
     await expect(page.locator('#modifier-value')).toHaveText('1.15×');
@@ -56,6 +56,20 @@ test.describe('Wordle game', () => {
     await expect(page.locator('#max-guesses')).toHaveAttribute('max', '10');
     await expect(page.locator('#max-guesses')).toHaveValue('5');
     await expect(page.locator('#modifier-value')).toHaveText('1.32×');
+  });
+
+  test('uses a 3x guess multiplier at the word length and reaches 1x at the maximum', async ({ page }) => {
+    await openPage(page, '/wordle.html');
+    await expect(page.locator('#max-guesses')).toHaveValue('6');
+    await expect(page.locator('#modifier-value')).toHaveText('3.00\u00d7');
+    await expect(page.locator('#max-guesses')).toHaveAttribute('min', '6');
+    await expect(page.locator('#max-guesses')).toHaveAttribute('max', '11');
+    await page.locator('#max-guesses').fill('11');
+    await expect(page.locator('#modifier-value')).toHaveText('1.00\u00d7');
+    await page.locator('#word-length').fill('6');
+    await page.locator('#max-guesses').fill('6');
+    await expect(page.locator('#max-guesses')).toHaveAttribute('min', '6');
+    await expect(page.locator('#modifier-value')).toHaveText('3.45\u00d7');
   });
 
   test('shows the score and answer when the last guess completes the game', async ({ page }) => {

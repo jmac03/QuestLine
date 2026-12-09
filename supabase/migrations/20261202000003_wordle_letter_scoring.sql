@@ -103,16 +103,22 @@ begin
     into v_correct_count, v_present_count
     from jsonb_to_recordset(v_feedback) as feedback(letter text, status text);
 
-  -- Correct placements are worth 20, misplaced matches 10. The guess-limit
-  -- modifier rewards the minimum and one extra guess, is neutral at two extra,
-  -- then applies progressively larger penalties.
-  v_min_guesses := greatest(3, ceil(v_game.word_length * 0.75)::integer);
-  v_guess_difference := greatest(0, least(4, v_game.max_guesses - v_min_guesses));
+  -- Correct placements are worth 20, misplaced matches 10. Matching the word
+  -- length gives a 3x guess multiplier; each additional available guess steps
+  -- that multiplier down to 1x at the maximum.
+  v_min_guesses := greatest(6, v_game.word_length);
+  v_guess_difference := greatest(0, v_game.max_guesses - v_min_guesses);
   v_modifier := (0.7 + ((v_game.word_length - 3) * 0.15))
-    * case v_guess_difference
-        when 0 then 1.35 when 1 then 1.15 when 2 then 1
-        when 3 then 0.85 when 4 then 0.7
-      end;
+    * greatest(
+        1::numeric,
+        least(
+          3::numeric,
+          3 - (2 * v_guess_difference::numeric / greatest(
+            1,
+            v_min_guesses + 5 - v_min_guesses
+          ))
+        )
+      );
   v_guess_score := pg_catalog.round(
     (v_correct_count * 20 + v_present_count * 10) * v_modifier
   )::integer;

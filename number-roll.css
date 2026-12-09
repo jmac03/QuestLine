@@ -58,7 +58,7 @@
 .history-heading .eyebrow { margin-bottom: 10px; }
 .history-heading h2 { font-size: clamp(1.9rem, 4vw, 2.8rem); letter-spacing: -.07em; }
 .history-cap { color: var(--muted); font-family: 'DM Mono', monospace; font-size: .6rem; }
-.history-list { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.history-list { display: grid; max-height: 390px; gap: 0; margin: 0; padding: 0 12px 0 0; overflow-y: auto; list-style: none; scrollbar-color: var(--blue) transparent; }
 .history-item { display: grid; grid-template-columns: 1fr auto; gap: 5px 12px; padding: 17px 0; border-bottom: 1px solid var(--line); }
 .history-item:last-child { border-bottom: 0; }
 .history-number { font-size: 1.05rem; font-weight: 600; }

@@ -78,14 +78,15 @@ async function loadRewardProgressDebug(user) {
     const scoreStep = Math.max(0, Number(track.score_step) || 0);
     const scoreRemainder = Math.max(0, Number(progress.score_remainder) || 0);
     const percent = scoreStep ? Math.min(100, Math.round(scoreRemainder / scoreStep * 100)) : 0;
+    const pointsUntilNextMilestone = scoreStep ? Math.max(0, scoreStep - scoreRemainder) : 0;
 
     rewardProgressDebugStatus.textContent = 'Combined Number Roll + Type Sprint score after completed rolls.';
     rewardDebugTrack.textContent = track.name || 'Selected track';
     rewardDebugPoints.textContent = (Number(progress.points) || 0).toLocaleString();
-    rewardDebugScore.textContent = `${scoreRemainder.toLocaleString()} / ${scoreStep.toLocaleString()}`;
+    rewardDebugScore.textContent = `${pointsUntilNextMilestone.toLocaleString()} points until the next milestone`;
     rewardDebugProgressBar.style.width = `${percent}%`;
     rewardDebugProgress.setAttribute('aria-valuenow', String(percent));
-    rewardDebugProgressLabel.textContent = `${percent}% toward the next reward-track point`;
+    rewardDebugProgressLabel.textContent = `${pointsUntilNextMilestone.toLocaleString()} points until the next milestone`;
   } catch (error) {
     resetRewardProgressDebug(`Could not load debug progress: ${getErrorMessage(error)}`);
   }
@@ -193,7 +194,7 @@ function renderHistory(rolls = []) {
     return;
   }
 
-  for (const roll of rolls.slice(0, 5)) {
+  for (const roll of rolls) {
     const item = document.createElement('li');
     item.className = 'history-item';
 
@@ -304,6 +305,7 @@ async function showPlayer(user) {
     loadRewardTheme(user),
     loadRewardProgressDebug(user),
     isNewUser ? loadRollState() : Promise.resolve(),
+    window.questLineRewardProgress?.show(user, document.querySelector('#game-reward-progress')),
   ]);
 }
 
@@ -346,7 +348,7 @@ rollButton.addEventListener('click', async () => {
         score_gain: data.scoreGain,
         rarity: data.rarity,
         badges: data.badges || [],
-      }, ...(currentState.recentRolls || [])].slice(0, 5),
+      }, ...(currentState.recentRolls || [])],
     };
     renderState(currentState);
     setRollStatus(`You rolled ${data.roll} and earned ${Number(data.scoreGain).toLocaleString()} points.`);
@@ -364,6 +366,7 @@ rollButton.addEventListener('click', async () => {
     renderState(updatedState);
     renderLatestRoll(data);
     setRollStatus(`You rolled ${data.roll} and earned ${Number(data.scoreGain).toLocaleString()} points.`);
+    void window.questLineRewardProgress?.show(rollUser, document.querySelector('#game-reward-progress'));
     void loadRewardProgressDebug(rollUser);
     window.dispatchEvent(new CustomEvent('questline:game-finished'));
   } catch (error) {

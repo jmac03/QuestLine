@@ -54,6 +54,7 @@ function setupMusicPlayer() {
   let songLoadRequest = 0;
   let musicState = readMusicState();
   let playingBeforeGame = null;
+  let gameMusicOverrideActive = false;
 
   function readMusicState() {
     try {
@@ -135,7 +136,9 @@ function setupMusicPlayer() {
     musicReady = true;
     window.questLineMusicReady = true;
     window.dispatchEvent(new CustomEvent('questline:music-ready', { detail: { songs: availableSongs, user, masterVolume } }));
-    if (musicState.playing) playMusic();
+    if (musicState.playing || gameMusicOverrideActive) {
+      playMusic({ persist: !gameMusicOverrideActive });
+    }
   }
 
   function updateVolume() {
@@ -146,13 +149,15 @@ function setupMusicPlayer() {
     localStorage.setItem('questline-music-volume', String(value));
   }
 
-  function playMusic() {
+  function playMusic({ persist = true } = {}) {
     if (!musicReady || isPlaying) return;
 
     audio.play().then(() => {
       isPlaying = true;
-      musicState.playing = true;
-      saveMusicState();
+      if (persist) {
+        musicState.playing = true;
+        saveMusicState();
+      }
       updateControls(true);
     }).catch(() => updateControls(false));
   }
@@ -182,28 +187,22 @@ function setupMusicPlayer() {
       .catch((error) => console.error('Could not save page music preference.', error));
   });
 
-  ['pointerdown', 'keydown'].forEach((eventName) => {
-    document.addEventListener(eventName, (event) => {
-      if (!(event.target instanceof Element) || !event.target.closest('.music-player')) playMusic();
-    }, { once: true, passive: true });
-  });
-
   updateVolume();
-  updateControls(false);
+  updateControls(musicState.playing);
   window.addEventListener('pagehide', () => saveMusicState(true));
   window.addEventListener('beforeunload', () => saveMusicState(true));
   window.addEventListener('questline:game-started', () => {
     if (!window.questLineSongs?.getPreferences?.()['autoRunInGame']) return;
+    if (gameMusicOverrideActive) return;
+    gameMusicOverrideActive = true;
     playingBeforeGame = musicState.playing;
-    musicState.playing = true;
-    saveMusicState();
-    playMusic();
+    playMusic({ persist: false });
   });
   window.addEventListener('questline:game-finished', () => {
-    if (playingBeforeGame === null) return;
-    musicState.playing = playingBeforeGame;
-    saveMusicState();
-    if (playingBeforeGame) playMusic();
+    if (!gameMusicOverrideActive) return;
+    gameMusicOverrideActive = false;
+    const shouldResume = playingBeforeGame === true;
+    if (shouldResume) playMusic({ persist: false });
     else { audio.pause(); isPlaying = false; updateControls(false); }
     playingBeforeGame = null;
   });

@@ -212,7 +212,7 @@ if (!configured) {
     assert.equal(result.body.correctCharacters, 3);
     assert.equal(result.body.accuracy, 100);
     assert.equal(result.body.wpm, 1);
-    assert.equal(result.body.score, 1);
+    assert.equal(result.body.score, 4);
     assert.equal(result.body.mistakes, 0);
 
     const saved = await request(
@@ -221,7 +221,7 @@ if (!configured) {
     assert.equal(saved.response.ok, true, JSON.stringify(saved.body));
     assert.equal(saved.body.length, 1);
     assert.equal(saved.body[0].user_id, temporaryUserId);
-    assert.equal(saved.body[0].score, 1);
+    assert.equal(saved.body[0].score, 4);
 
     const retry = await rpc('complete_typing_round', {
       p_request_id: requestId,
@@ -254,12 +254,13 @@ if (!configured) {
     assert.equal(anonymous.ok, false);
   });
 
-  test('enforces the energy limit and returns only the five newest rolls', async () => {
+  test('enforces the energy limit and returns the complete roll history', async () => {
     const stateBefore = await rpc('get_roll_state', {});
     assert.equal(stateBefore.response.ok, true, JSON.stringify(stateBefore.body));
 
     let remaining = stateBefore.body.currentEnergy;
-    for (let index = 0; index < remaining; index += 1) {
+    const rollsCreated = remaining;
+    for (let index = 0; index < rollsCreated; index += 1) {
       const result = await rpc('roll_number', { p_request_id: crypto.randomUUID() });
       assert.equal(result.response.ok, true, JSON.stringify(result.body));
     }
@@ -268,7 +269,7 @@ if (!configured) {
     assert.equal(exhausted.response.ok, true, JSON.stringify(exhausted.body));
     assert.equal(exhausted.body.currentEnergy, 0);
     assert.equal(exhausted.body.canRoll, false);
-    assert.equal(exhausted.body.recentRolls.length, 5);
+    assert.equal(exhausted.body.recentRolls.length, rollsCreated);
 
     const rejected = await rpc('roll_number', { p_request_id: crypto.randomUUID() });
     assert.equal(rejected.response.ok, false);

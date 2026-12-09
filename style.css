@@ -72,6 +72,15 @@ h1, h2 { margin-bottom: 0; font-size: clamp(3rem, 7vw, 6.5rem); font-weight: 500
 .reward-details { padding: 34px 0 80px; }
 .reward-status { min-height: 1.3em; margin: 0 0 22px; color: var(--muted); font-size: .85rem; }
 .reward-status.is-error { color: #a42d24; }
+.reward-progress-widget { margin: 0 0 22px; padding: 20px 24px; border: 1px dashed var(--blue); background: #f2f6f5; }
+.reward-progress-widget h2 { margin: 3px 0 8px; font-size: 1.25rem; }
+.reward-progress-widget-status { margin: 0; color: var(--muted); font-size: .8rem; }
+.reward-progress-widget-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 18px 0 12px; }
+.reward-progress-widget-grid div { display: grid; gap: 4px; }
+.reward-progress-widget-grid span { color: var(--muted); font-family: 'DM Mono', monospace; font-size: .65rem; text-transform: uppercase; }
+.reward-progress-widget-grid strong { font-size: 1rem; font-weight: 600; }
+.reward-progress-widget-bar { height: 8px; overflow: hidden; background: var(--cream); }
+.reward-progress-widget-bar span { display: block; width: 0; height: 100%; background: var(--blue); transition: width .25s ease; }
 .reward-track-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 22px; }
 .reward-track-card { padding: 26px; border: 1px solid var(--line); background: #fbfaf6; }
 .reward-track-card.is-selected { border-color: var(--ink); box-shadow: 5px 5px 0 var(--lime); }
@@ -89,6 +98,9 @@ h1, h2 { margin-bottom: 0; font-size: clamp(3rem, 7vw, 6.5rem); font-weight: 500
 .milestone-item.is-reached .milestone-points, .milestone-item.is-reached .milestone-state { color: var(--ink); }
 .milestone-item strong { display: block; font-size: .82rem; font-weight: 600; }
 .milestone-reward { display: block; margin-top: 5px; color: var(--muted); font-size: .75rem; line-height: 1.4; overflow-wrap: anywhere; }
+.milestone-progress-label { display: block; margin-top: 12px; color: var(--muted); font-family: 'DM Mono', monospace; font-size: .62rem; text-transform: uppercase; }
+.milestone-progress { height: 6px; margin-top: 6px; overflow: hidden; background: var(--cream); }
+.milestone-progress span { display: block; height: 100%; background: var(--blue); transition: width .25s ease; }
 .claim-reward-button { margin-top: 10px; padding: 7px 10px; border: 1px solid var(--ink); background: var(--ink); color: var(--paper); font-size: .7rem; }
 .claim-reward-button:hover:not(:disabled) { background: var(--blue); color: var(--ink); }
 .claim-reward-button:disabled { cursor: default; opacity: .6; }
@@ -144,6 +156,10 @@ h1, h2 { margin-bottom: 0; font-size: clamp(3rem, 7vw, 6.5rem); font-weight: 500
 #password-reset-view form { display: grid; gap: 10px; }
 .auth-message { min-height: 1.2em; margin: 14px 0 0; color: var(--muted); font-size: .8rem; line-height: 1.5; }
 .auth-message.is-error { color: #a42d24; }
+.completion-progress { width: 100%; margin-top: 18px; }
+.completion-progress-label { margin: 0 0 8px; color: var(--muted); font-family: 'DM Mono', monospace; font-size: .65rem; text-transform: uppercase; }
+.completion-progress-bar { height: 8px; overflow: hidden; background: var(--cream); }
+.completion-progress-bar span { display: block; width: 0; height: 100%; background: var(--blue); transition: width .25s ease; }
 .account-email { margin: 10px 0 18px; overflow-wrap: anywhere; font-size: 1rem; }
 .account-music-setting { display: grid; gap: 8px; margin: 20px 0; padding: 15px; border: 1px solid var(--line); background: var(--cream); }
 .account-music-setting label { color: var(--muted); font-family: 'DM Mono', monospace; font-size: .68rem; text-transform: uppercase; }
@@ -188,6 +204,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .reward-score { justify-self: start; text-align: left; }
   .reward-details { padding-bottom: 60px; }
   .reward-track-card { padding: 21px; }
+  .reward-progress-widget-grid { grid-template-columns: 1fr; gap: 10px; }
   .milestone-item { grid-template-columns: 60px minmax(0, 1fr); }
   .milestone-state { grid-column: 2; }
   .site-footer { gap: 15px; flex-direction: column; }

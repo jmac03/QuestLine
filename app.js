@@ -47,6 +47,13 @@ const signUpTab = document.querySelector('#sign-up-tab');
 const rewardPoints = document.querySelector('#reward-points');
 const rewardStatus = document.querySelector('#reward-status');
 const rewardTrackGrid = document.querySelector('#reward-track-grid');
+const rewardProgressWidget = document.querySelector('#reward-progress-widget');
+const rewardProgressWidgetStatus = document.querySelector('#reward-progress-widget-status');
+const rewardProgressWidgetTrack = document.querySelector('#reward-progress-widget-track');
+const rewardProgressWidgetPoints = document.querySelector('#reward-progress-widget-points');
+const rewardProgressWidgetRemaining = document.querySelector('#reward-progress-widget-remaining');
+const rewardProgressWidgetBar = document.querySelector('#reward-progress-widget-bar');
+const rewardProgressWidgetFill = document.querySelector('#reward-progress-widget-fill');
 const grantedRewards = document.querySelector('#granted-rewards');
 const grantList = document.querySelector('#grant-list');
 const defaultThemeButton = document.querySelector('#default-theme-button');
@@ -103,6 +110,34 @@ function getSongRewardId(payload) {
     : null;
 }
 
+function renderRewardProgressWidget(track, points, scoreRemainder, trackMilestones) {
+  if (!rewardProgressWidget) return;
+  if (!track) {
+    rewardProgressWidget.hidden = true;
+    return;
+  }
+
+  const sortedMilestones = [...trackMilestones].sort((a, b) => Number(a.points_required) - Number(b.points_required));
+  const nextMilestone = sortedMilestones.find((milestone) => Number(milestone.points_required) > points);
+  const scoreStep = Math.max(0, Number(track.score_step) || 0);
+  const pointsUntilNextMilestone = scoreStep
+    ? Math.max(0, scoreStep - Math.max(0, Number(scoreRemainder) || 0))
+    : 0;
+  const progressPercent = scoreStep
+    ? Math.min(100, Math.max(0, ((Math.max(0, Number(scoreRemainder) || 0)) / scoreStep) * 100))
+    : 0;
+
+  rewardProgressWidget.hidden = false;
+  rewardProgressWidgetTrack.textContent = track.name || 'Selected track';
+  rewardProgressWidgetPoints.textContent = points.toLocaleString();
+  rewardProgressWidgetRemaining.textContent = nextMilestone ? pointsUntilNextMilestone.toLocaleString() : '0';
+  rewardProgressWidgetStatus.textContent = nextMilestone
+    ? `${pointsUntilNextMilestone.toLocaleString()} points until the next milestone.`
+    : 'All milestones reached.';
+  rewardProgressWidgetFill.style.width = `${progressPercent}%`;
+  rewardProgressWidgetBar.setAttribute('aria-valuenow', String(Math.round(progressPercent)));
+}
+
 async function claimSongReward(milestone, button) {
   if (!activeUser || !supabaseClient) return;
 
@@ -139,6 +174,13 @@ function renderRewardTracks(tracks, selection, progressRows, milestones, grants)
     ? Number(selectedProgress.points) || 0
     : progressRows.reduce((sum, progress) => sum + (Number(progress.points) || 0), 0);
   rewardPoints.textContent = totalPoints.toLocaleString();
+  const selectedTrack = trackById.get(selectedTrackId);
+  renderRewardProgressWidget(
+    selectedTrack,
+    selectedProgress ? Number(selectedProgress.points) || 0 : 0,
+    selectedProgress?.score_remainder,
+    selectedTrack ? milestones.filter((milestone) => milestone.track_id === selectedTrack.id) : [],
+  );
 
   setRewardStatus(!tracks.length
     ? 'There are no active reward tracks right now.'
@@ -152,12 +194,14 @@ function renderRewardTracks(tracks, selection, progressRows, milestones, grants)
     const isSelected = track.id === selectedTrackId;
     const trackMilestones = milestones.filter((milestone) => milestone.track_id === track.id);
     const nextMilestone = trackMilestones.find((milestone) => Number(milestone.points_required) > points);
-    const previousMilestone = [...trackMilestones].reverse().find((milestone) => Number(milestone.points_required) <= points);
-    const currentThreshold = Number(previousMilestone?.points_required) || 0;
-    const nextThreshold = Number(nextMilestone?.points_required);
-    const progressPercent = nextMilestone
-      ? Math.min(100, Math.max(0, ((points - currentThreshold) / (nextThreshold - currentThreshold)) * 100))
-      : trackMilestones.length ? 100 : 0;
+    const scoreStep = Math.max(0, Number(track.score_step) || 0);
+    const pointsUntilNextMilestone = scoreStep
+      ? Math.max(0, scoreStep - Math.max(0, Number(progress?.score_remainder) || 0))
+      : 0;
+    const scoreRemainder = Math.max(0, Number(progress?.score_remainder) || 0);
+    const progressPercent = scoreStep
+      ? Math.min(100, Math.max(0, (scoreRemainder / scoreStep) * 100))
+      : 0;
     const card = document.createElement('article');
     card.className = 'reward-track-card';
     card.classList.toggle('is-selected', isSelected);
@@ -177,7 +221,7 @@ function renderRewardTracks(tracks, selection, progressRows, milestones, grants)
     const progressHeader = document.createElement('div');
     progressHeader.className = 'track-progress-heading';
     appendTextElement(progressHeader, 'span', '', `${points.toLocaleString()} points`);
-    appendTextElement(progressHeader, 'span', '', nextMilestone ? `${(nextThreshold - points).toLocaleString()} to next reward` : 'All milestones reached');
+    appendTextElement(progressHeader, 'span', '', nextMilestone ? `${pointsUntilNextMilestone.toLocaleString()} points until next milestone` : 'All milestones reached');
     card.append(progressHeader);
 
     const progressTrack = document.createElement('div');
@@ -204,6 +248,20 @@ function renderRewardTracks(tracks, selection, progressRows, milestones, grants)
         appendTextElement(detail, 'strong', '', milestone.name || 'Milestone reward');
         const payloadText = formatRewardPayload(milestone.reward_payload);
         if (payloadText) appendTextElement(detail, 'span', 'milestone-reward', payloadText);
+        const milestoneThreshold = Number(milestone.points_required) || 0;
+        const milestonePoints = Math.min(points, milestoneThreshold);
+        appendTextElement(detail, 'span', 'milestone-progress-label', `${milestonePoints.toLocaleString()} / ${milestoneThreshold.toLocaleString()} points`);
+        const milestoneProgress = document.createElement('div');
+        milestoneProgress.className = 'milestone-progress';
+        milestoneProgress.setAttribute('role', 'progressbar');
+        milestoneProgress.setAttribute('aria-label', `${milestone.name || 'Milestone'} progress`);
+        milestoneProgress.setAttribute('aria-valuemin', '0');
+        milestoneProgress.setAttribute('aria-valuemax', String(milestoneThreshold));
+        milestoneProgress.setAttribute('aria-valuenow', String(milestonePoints));
+        const milestoneProgressFill = document.createElement('span');
+        milestoneProgressFill.style.width = `${milestoneThreshold ? Math.min(100, (milestonePoints / milestoneThreshold) * 100) : 0}%`;
+        milestoneProgress.append(milestoneProgressFill);
+        detail.append(milestoneProgress);
         const songId = getSongRewardId(milestone.reward_payload);
         const songAlreadyGranted = songId && grantedSongIds.has(songId);
         if (songId && reached && isSelected) {
@@ -317,6 +375,7 @@ async function loadRewardData(user) {
     window.questLineRewardTheme?.setOwnedGrants(null, []);
     defaultThemeButton?.setAttribute('hidden', '');
     rewardPoints.textContent = '—';
+    rewardProgressWidget?.setAttribute('hidden', '');
     rewardTrackGrid.replaceChildren();
     grantList.replaceChildren();
     grantedRewards?.setAttribute('hidden', '');
@@ -334,6 +393,7 @@ async function loadRewardData(user) {
   }
 
   rewardPoints.textContent = '—';
+  rewardProgressWidget?.setAttribute('hidden', '');
   rewardTrackGrid.replaceChildren();
   grantList.replaceChildren();
   grantedRewards?.setAttribute('hidden', '');
@@ -346,7 +406,7 @@ async function loadRewardData(user) {
 
     const [tracksResult, selectionResult, progressResult, milestonesResult, grantsResult] = await Promise.all([
       supabaseClient.from('reward_tracks')
-        .select('id, slug, name, description')
+        .select('id, slug, name, description, score_step')
         .eq('is_active', true)
         .order('name'),
       supabaseClient.from('user_reward_track_selections')
@@ -354,7 +414,7 @@ async function loadRewardData(user) {
         .eq('user_id', authenticatedUser.id)
         .maybeSingle(),
       supabaseClient.from('user_reward_track_progress')
-        .select('track_id, points')
+        .select('track_id, points, score_remainder')
         .eq('user_id', authenticatedUser.id),
       supabaseClient.from('reward_track_milestones')
         .select('id, track_id, points_required, name, reward_payload')

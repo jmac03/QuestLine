@@ -104,7 +104,7 @@ An earned color-scheme grant can be equipped from its reward-history card. The e
 
 ## Number Roll
 
-Each roll costs one energy. The game page shows current/max energy, total and best score, the most recent number with backend-provided rarity and badges, and the five most recent rolls. When opened or brought back into view, it calls `get_roll_state` again and refreshes the displayed energy and scores from Supabase. If the user is out of energy, reopening the game checks the current server-side state and enables rolling again if energy is available. Roll generation, scoring, and energy are owned by the Supabase RPCs. If the user is signed out, the game offers a link to sign in or create an account and returns to the game after successful sign-in.
+Each roll costs one energy. The game page explains the goal, then shows current/max energy, total and best score, the most recent number with backend-provided rarity and badges, and the user's complete scrollable roll history. When opened or brought back into view, it calls `get_roll_state` again and refreshes the displayed energy and scores from Supabase. If the user is out of energy, reopening the game checks the current server-side state and enables rolling again if energy is available. Roll generation, scoring, and energy are owned by the Supabase RPCs. If the user is signed out, the game offers a link to sign in or create an account and returns to the game after successful sign-in.
 
 ## What each file does
 

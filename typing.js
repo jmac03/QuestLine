@@ -121,14 +121,15 @@ async function loadRewardProgressDebug(user = activeUser) {
     const scoreStep = Math.max(0, Number(track.score_step) || 0);
     const scoreRemainder = Math.max(0, Number(progress.score_remainder) || 0);
     const percent = scoreStep ? Math.min(100, Math.round(scoreRemainder / scoreStep * 100)) : 0;
+    const pointsUntilNextMilestone = scoreStep ? Math.max(0, scoreStep - scoreRemainder) : 0;
 
     rewardProgressDebugStatus.textContent = 'Combined Number Roll + Type Sprint score after completed rounds.';
     rewardDebugTrack.textContent = track.name || 'Selected track';
     rewardDebugPoints.textContent = (Number(progress.points) || 0).toLocaleString();
-    rewardDebugScore.textContent = `${scoreRemainder.toLocaleString()} / ${scoreStep.toLocaleString()}`;
+    rewardDebugScore.textContent = `${pointsUntilNextMilestone.toLocaleString()} points until the next milestone`;
     rewardDebugProgressBar.style.width = `${percent}%`;
     rewardDebugProgress.setAttribute('aria-valuenow', String(percent));
-    rewardDebugProgressLabel.textContent = `${percent}% toward the next reward-track point`;
+    rewardDebugProgressLabel.textContent = `${pointsUntilNextMilestone.toLocaleString()} points until the next milestone`;
   } catch (error) {
     resetRewardProgressDebug(`Could not load debug progress: ${error.message || 'unknown error'}`);
   }
@@ -169,11 +170,11 @@ async function syncLatestRun(user = activeUser) {
   });
 
   if (serverScore != null) {
-    document.querySelector('#result-score').textContent = serverScore;
+    renderResultMetrics(data.wpm, data.accuracy, serverScore);
     document.querySelector('#result-summary').textContent = `You typed ${run.typedText.length} characters at ${data.wpm} WPM with ${data.accuracy}% accuracy, ${run.mistakes || 0} mistakes, and a record score of ${serverScore}.`;
   }
 
-  void loadRewardProgressDebug(user);
+  void window.questLineRewardProgress?.show(user, document.querySelector('#game-reward-progress'));
 
   if (data?.score != null) {
     const best = Math.max(serverScore || 0, Number(localStorage.getItem(bestKey) || 0));
@@ -252,6 +253,20 @@ function getWpm() {
   return Math.round(standardWords / elapsedMinutes);
 }
 
+// Effective accuracy after the mistake penalty is reflected in the awarded score.
+function getAdjustedAccuracy(wpm, score) {
+  if (!wpm) return 0;
+  const baseScore = score / 4;
+  return Math.min(100, Math.max(0, Math.round((baseScore / wpm) * 100)));
+}
+
+function renderResultMetrics(wpm, accuracy, score) {
+  document.querySelector('#result-wpm').textContent = wpm;
+  document.querySelector('#result-accuracy').textContent = accuracy;
+  document.querySelector('#result-adjusted-accuracy').textContent = getAdjustedAccuracy(wpm, score);
+  document.querySelector('#result-score').textContent = score;
+}
+
 function updateStats() {
   document.querySelector('#accuracy-value').textContent = getAccuracy();
   document.querySelector('#wpm-value').textContent = getWpm();
@@ -279,7 +294,7 @@ function finishRound() {
 
   const speed = getWpm();
   const accuracy = getAccuracy();
-  const score = Math.max(0, Math.round(speed * accuracy / 100) - mistakeCount * 2);
+  const score = Math.max(0, Math.round(speed * accuracy / 100) - mistakeCount * 2) * 4;
   const previousBest = Number(localStorage.getItem(bestKey) || 0);
   const best = Math.max(score, previousBest);
 
@@ -299,9 +314,7 @@ function finishRound() {
   });
   void syncLatestRun();
   document.querySelector('#best-score').textContent = best;
-  document.querySelector('#result-wpm').textContent = speed;
-  document.querySelector('#result-accuracy').textContent = accuracy;
-  document.querySelector('#result-score').textContent = score;
+  renderResultMetrics(speed, accuracy, score);
   document.querySelector('#result-mistakes').textContent = mistakeCount;
   document.querySelector('#result-characters').textContent = typingInput.value.length;
   document.querySelector('#result-summary').textContent = `You typed ${typingInput.value.length} characters at ${speed} WPM with ${accuracy}% accuracy, ${mistakeCount} mistakes, and a record score of ${score}.`;

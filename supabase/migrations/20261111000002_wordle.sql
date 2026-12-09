@@ -119,7 +119,9 @@ begin
     raise exception 'Invalid word length';
   end if;
 
-  if p_max_guesses is null or p_max_guesses not between 1 and 20 then
+  if p_max_guesses is null
+     or p_max_guesses < greatest(6, p_word_length)
+     or p_max_guesses > greatest(6, p_word_length) + 5 then
     raise exception 'Invalid number of guesses';
   end if;
 

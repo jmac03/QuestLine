@@ -7,7 +7,7 @@ export const mockSupabase = ({ authenticated = true, anonymous = false, energy =
     const user = ${JSON.stringify(authenticated ? (anonymous ? { ...user, is_anonymous: true } : user) : null)};
     const track = ${JSON.stringify({ ...track, score_step: 1000, points_per_score_milestone: 1 })};
     const milestone = ${JSON.stringify(milestone)};
-    const state = { currentEnergy: ${energy}, maxEnergy: 10, totalScore: 120, bestScore: 80, canRoll: ${energy > 0}, recentRolls: [{ roll_value: 17, score_gain: 5, rarity: 'Common', badges: ['close_to_average'] }] };
+    const state = { currentEnergy: ${energy}, maxEnergy: 10, totalScore: 120, bestScore: 80, canRoll: ${energy > 0}, recentRolls: [{ roll_value: 17, score_gain: 5, rarity: 'Common', badges: ['close_to_average'] }, ...Array.from({ length: 7 }, (_, index) => ({ roll_value: index + 10, score_gain: 5, rarity: 'Common', badges: [] }))] };
     let rewardPoints = Number(localStorage.getItem('questline-test-reward-points') || ${rewardPoints});
     const auth = {
       getSession: async () => ({ data: { session: user ? { user } : null }, error: null }),

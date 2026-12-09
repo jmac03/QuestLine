@@ -42,9 +42,9 @@
       <section id="roll-game" hidden aria-labelledby="game-title">
         <div class="roll-heading">
           <div>
-            <p class="eyebrow">A little luck goes a long way</p>
+            <p class="eyebrow">Chase the luckiest number</p>
             <h1 id="game-title">Number Roll</h1>
-            <p class="game-intro">Spend one energy to roll a number from 1 to 1,000. Every point and pattern is scored by the game.</p>
+            <p class="game-intro">Roll a number from 1 to 1,000 and try to build the highest score you can. Each roll costs one energy. The game scores your number’s rarity and patterns, adds those points to your total, and records your best score so you can keep chasing a better roll.</p>
           </div>
           <div class="player-badge"><span class="profile-avatar" id="player-avatar" aria-hidden="true"></span><span id="player-email"></span></div>
         </div>
@@ -69,21 +69,6 @@
           </article>
         </div>
 
-        <aside class="roll-debug-panel" id="reward-progress-debug" hidden aria-label="Reward track debug information">
-          <p class="eyebrow">Debug / Reward track</p>
-          <h2>How close is this game?</h2>
-          <p id="reward-progress-debug-status">Sign in and select a reward track to inspect the combined score from both games.</p>
-          <div class="roll-debug-grid">
-            <div><span>Selected track</span><strong id="reward-debug-track">—</strong></div>
-            <div><span>Reward points</span><strong id="reward-debug-points">0</strong></div>
-            <div><span>Combined score toward next point</span><strong id="reward-debug-score">0 / 0</strong></div>
-          </div>
-          <div class="roll-debug-progress" role="progressbar" aria-label="Combined Number Roll and Type Sprint score toward next reward-track point" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-            <span id="reward-debug-progress-bar"></span>
-          </div>
-          <p class="roll-debug-caption" id="reward-debug-progress-label">0%</p>
-        </aside>
-
         <div class="roll-content">
           <section class="roll-panel" aria-label="Roll a number">
             <p class="eyebrow">Your latest number</p>
@@ -95,6 +80,10 @@
             </div>
             <button class="roll-button" id="roll-button" type="button" disabled>Loading game…</button>
             <p class="roll-status" id="roll-status" role="status" aria-live="polite"></p>
+            <div class="completion-progress" id="game-reward-progress" aria-live="polite" hidden>
+              <p class="completion-progress-label" id="game-reward-progress-label"></p>
+              <div class="completion-progress-bar" role="progressbar" aria-label="Progress toward the next milestone" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="game-reward-progress-fill"></span></div>
+            </div>
           </section>
 
           <section class="history-panel" aria-labelledby="history-title">
@@ -103,7 +92,7 @@
                 <p class="eyebrow">Your recent numbers</p>
                 <h2 id="history-title">Roll history</h2>
               </div>
-              <span class="history-cap">LATEST 5</span>
+              <span class="history-cap">ALL ROLLS</span>
             </div>
             <ol class="history-list" id="history-list"></ol>
           </section>
@@ -136,6 +125,7 @@
   <script src="song-rewards.js"></script>
   <script src="site-ui.js"></script>
   <script src="reward-theme.js"></script>
+  <script src="game-reward-progress.js"></script>
   <script src="number-roll.js"></script>
 </body>
 </html>

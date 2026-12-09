@@ -6,7 +6,12 @@ test.describe('Rewards page', () => {
     await openPage(page, '/rewards.html');
     await expect(page.locator('.reward-track-card')).toBeVisible();
     await expect(page.locator('.reward-track-card')).toContainText('10 points');
-    await expect(page.locator('[role="progressbar"]')).toHaveAttribute('aria-valuenow', '100');
+    await expect(page.locator('.milestone-progress-label')).toHaveText('10 / 10 points');
+    await expect(page.locator('.milestone-progress[role="progressbar"]')).toHaveAttribute('aria-valuenow', '10');
+    await expect(page.locator('.track-progress[role="progressbar"]')).toHaveAttribute('aria-valuenow', '42');
+    await expect(page.locator('#reward-progress-widget')).toBeVisible();
+    await expect(page.locator('#reward-progress-widget-points')).toHaveText('10');
+    await expect(page.locator('#reward-progress-widget-remaining')).toHaveText('0');
     await expect(page.getByRole('button', { name: 'Claim song' })).toBeVisible();
   });
 

@@ -9,9 +9,9 @@ test.describe('Authentication flow', () => {
   });
 
   test('switches between sign-in and account-creation modes', async ({ page }) => {
-    await openPage(page, '/index.html?auth=required', { authenticated: false });
-    await page.locator('#sign-up-tab').click();
+    await openPage(page, '/index.html?auth=required&mode=signup', { authenticated: false });
     await expect(page.locator('#auth-title')).toHaveText('Try QuestLine first');
+    await expect(page.locator('#sign-up-tab')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#demo-account-submit')).toHaveText('Start demo account');
     await expect(page.locator('#demo-account-view')).toContainText('automatically deleted after 600 minutes');
     await page.locator('#sign-in-tab').click();

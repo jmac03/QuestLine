@@ -10,11 +10,15 @@ test.describe('Number Roll game', () => {
 
   test('maps server state into energy, scores, history, and badges', async ({ page }) => {
     await openPage(page, '/number-roll.html');
+    await expect(page.locator('.game-intro')).toContainText('Each roll costs one energy');
+    await expect(page.locator('.game-intro')).toContainText('records your best score');
     await expect(page.locator('#energy-label')).toHaveText('3 / 10');
     await expect(page.locator('#total-score')).toHaveText('120');
     await expect(page.locator('#best-score')).toHaveText('80');
     await expect(page.locator('#history-list')).toContainText('Close To Average');
     await expect(page.locator('#history-list')).toContainText('17');
+    await expect(page.locator('#history-list .history-item')).toHaveCount(8);
+    await expect(page.locator('.history-cap')).toHaveText('ALL ROLLS');
   });
 
   test('updates score, energy, latest roll, rarity, badges, and history', async ({ page }) => {

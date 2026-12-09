@@ -42,21 +42,6 @@
         </div>
       </section>
 
-      <aside class="typing-debug-panel" id="reward-progress-debug" hidden aria-label="Reward track debug information">
-        <p class="eyebrow">Debug / Reward track</p>
-        <h2>How close is this game?</h2>
-        <p id="reward-progress-debug-status">Sign in and select a reward track to inspect the combined score from both games.</p>
-        <div class="typing-debug-grid">
-          <div><span>Selected track</span><strong id="reward-debug-track">—</strong></div>
-          <div><span>Reward points</span><strong id="reward-debug-points">0</strong></div>
-          <div><span>Combined score toward next point</span><strong id="reward-debug-score">0 / 0</strong></div>
-        </div>
-        <div class="typing-debug-progress" role="progressbar" aria-label="Combined Number Roll and Type Sprint score toward next reward-track point" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-          <span id="reward-debug-progress-bar"></span>
-        </div>
-        <p class="typing-debug-caption" id="reward-debug-progress-label">0%</p>
-      </aside>
-
       <section class="typing-shell" aria-label="Type Sprint game">
         <div class="settings-panel" id="settings-panel">
           <div class="panel-heading">
@@ -146,10 +131,15 @@
           <p class="eyebrow">03 / Sprint complete</p>
           <h2 id="result-title">Nice run.</h2>
           <p class="result-summary" id="result-summary"></p>
+          <div class="completion-progress" id="game-reward-progress" aria-live="polite" hidden>
+            <p class="completion-progress-label" id="game-reward-progress-label"></p>
+            <div class="completion-progress-bar" role="progressbar" aria-label="Progress toward the next milestone" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="game-reward-progress-fill"></span></div>
+          </div>
           <div class="result-grid result-grid-five">
-            <div><span>Speed</span><strong id="result-wpm">0</strong><small>WPM</small></div>
+            <div><span>WPM</span><strong id="result-wpm">0</strong></div>
             <div><span>Accuracy</span><strong id="result-accuracy">0</strong><small>%</small></div>
-            <div><span>Record score</span><strong id="result-score">0</strong><small>points</small></div>
+            <div><span>Adjusted accuracy</span><strong id="result-adjusted-accuracy">0</strong><small>%</small></div>
+            <div><span>Points awarded</span><strong id="result-score">0</strong><small>points</small></div>
             <div><span>Mistakes</span><strong id="result-mistakes">0</strong></div>
             <div><span>Typed</span><strong id="result-characters">0</strong><small>chars</small></div>
           </div>
@@ -175,6 +165,7 @@
   <script src="supabase-client.js"></script>
   <script src="song-rewards.js"></script>
   <script src="site-ui.js"></script>
+  <script src="game-reward-progress.js"></script>
   <script src="typing.js"></script>
 </body>
 </html>

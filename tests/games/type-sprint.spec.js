@@ -10,6 +10,10 @@ test.describe('Type Sprint game', () => {
     await page.locator('#typing-input').fill(prompt);
     await expect(page.locator('#result-panel')).toBeVisible();
     await expect(page.locator('#result-characters')).not.toHaveText('0');
+    await expect(page.locator('#result-wpm')).not.toHaveText('0');
+    await expect(page.locator('#result-accuracy')).not.toHaveText('0');
+    await expect(page.locator('#result-adjusted-accuracy')).not.toHaveText('0');
+    await expect(page.locator('#result-score')).not.toHaveText('0');
   });
 
   test('changes duration and prompt-pack settings', async ({ page }) => {
@@ -76,15 +80,15 @@ test.describe('Type Sprint game', () => {
 
   test('persists the best score locally and preserves it when a later run is lower', async ({ page }) => {
     await openPage(page, '/typing.html', { authenticated: false });
-    await page.evaluate(() => localStorage.setItem('questline-type-sprint-best-score', '999'));
+    await page.evaluate(() => localStorage.setItem('questline-type-sprint-best-score', '9999'));
     await page.reload();
-    await expect(page.locator('#best-score')).toHaveText('999');
+    await expect(page.locator('#best-score')).toHaveText('9999');
     await page.locator('#start-button').click();
     const prompt = await page.locator('#typing-prompt').innerText();
     await page.locator('#typing-input').fill(prompt);
-    await expect(page.locator('#best-score')).toHaveText('999');
+    await expect(page.locator('#best-score')).toHaveText('9999');
     await page.reload();
-    await expect(page.locator('#best-score')).toHaveText('999');
+    await expect(page.locator('#best-score')).toHaveText('9999');
   });
 
   test('saves the latest run locally for a guest and overwrites it on the next run', async ({ page }) => {
